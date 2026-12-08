@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- Non-HTTP connections such as websockets need the bearer token too; only server lifespan events skip the check
 - HTTP transport now requires `GAM_MCP_AUTH_TOKEN` (at least 32 characters) and refuses to start without it; empty tokens no longer disable authentication
 - Every HTTP request, including initialization, is authenticated at the ASGI layer; tool-level checks fail closed
 - Tool-level authentication reads the `Authorization` header explicitly, which FastMCP 4 strips from its default header helper

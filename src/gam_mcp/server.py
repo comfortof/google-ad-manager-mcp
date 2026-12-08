@@ -97,7 +97,9 @@ class BearerTokenASGIMiddleware:
         self.token = validate_auth_token(token)
 
     async def __call__(self, scope, receive, send):
-        if scope["type"] != "http":
+        # Only server startup/shutdown events skip the check; anything else a
+        # client opens, such as a websocket, needs the token like HTTP does
+        if scope["type"] == "lifespan":
             return await self.app(scope, receive, send)
 
         auth_header = ""
@@ -108,6 +110,10 @@ class BearerTokenASGIMiddleware:
 
         if not _token_matches(auth_header, self.token):
             logger.warning("Auth failed: missing or invalid bearer token on %s", scope.get("path"))
+            if scope["type"] != "http":
+                # Closing before accepting makes the server answer 403
+                await send({"type": "websocket.close", "code": 1008})
+                return
             body = json.dumps({"error": "unauthorized"}).encode("utf-8")
             await send({
                 "type": "http.response.start",

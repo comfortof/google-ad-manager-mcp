@@ -170,14 +170,19 @@ class TestBearerTokenASGIMiddleware:
         from starlette.applications import Starlette
         from starlette.middleware import Middleware as ASGIMiddleware
         from starlette.responses import PlainTextResponse
-        from starlette.routing import Route
+        from starlette.routing import Route, WebSocketRoute
         from starlette.testclient import TestClient
 
         async def endpoint(request):
             return PlainTextResponse("ok")
 
+        async def socket(websocket):
+            await websocket.accept()
+            await websocket.send_text("ok")
+            await websocket.close()
+
         app = Starlette(
-            routes=[Route("/mcp", endpoint, methods=["GET", "POST"])],
+            routes=[Route("/mcp", endpoint, methods=["GET", "POST"]), WebSocketRoute("/ws", socket)],
             middleware=[ASGIMiddleware(BearerTokenASGIMiddleware, token=VALID_TOKEN)],
         )
         return TestClient(app)
@@ -199,6 +204,16 @@ class TestBearerTokenASGIMiddleware:
         response = http_client.get("/mcp", headers={"Authorization": f"Bearer {VALID_TOKEN}"})
         assert response.status_code == 200
         assert response.text == "ok"
+
+    def test_websocket_needs_token(self, http_client):
+        """Test non-HTTP connections are not let through without a token."""
+        from starlette.websockets import WebSocketDisconnect
+
+        with pytest.raises(WebSocketDisconnect):
+            with http_client.websocket_connect("/ws") as ws:
+                ws.receive_text()
+        with http_client.websocket_connect("/ws", headers={"Authorization": f"Bearer {VALID_TOKEN}"}) as ws:
+            assert ws.receive_text() == "ok"
 
     def test_refuses_to_construct_with_empty_token(self):
         """Test the middleware cannot be built without a usable token."""
