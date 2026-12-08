@@ -80,7 +80,7 @@ The server uses environment variables for configuration:
 
 ### Read-Only Mode
 
-Set `GAM_READ_ONLY=true` to start with monitoring only. The 18 tools that create or change anything in Ad Manager (creating, updating, pausing, resuming, archiving and approving orders, line items, creatives and advertisers, uploads and `create_campaign`) are then neither listed nor callable; reading, verification, delivery progress and reports still work. Accepted values are `true/false`, `yes/no`, `on/off` and `1/0`; anything else stops the server from starting rather than silently allowing writes.
+Set `GAM_READ_ONLY=true` to start with monitoring only. The 19 tools that create or change anything in Ad Manager (creating, updating, pausing, resuming, archiving and approving orders, line items, creatives and advertisers, uploads, `create_campaign` and `exclude_key_value_for_advertiser`) are then neither listed nor callable; reading, verification, delivery progress and reports still work. Accepted values are `true/false`, `yes/no`, `on/off` and `1/0`; anything else stops the server from starting rather than silently allowing writes.
 
 Read-only mode is a server-side guard, not a replacement for permissions: give a monitoring-only deployment a service account with a read-only Ad Manager role as well.
 
@@ -389,6 +389,7 @@ npx @modelcontextprotocol/inspector http://localhost:8000/mcp
 | `create_line_item` | Create a new line item |
 | `duplicate_line_item` | Duplicate an existing line item |
 | `update_line_item` | Update line item properties (name, type, delivery rate, priority, cost, goal, end date) |
+| `exclude_key_value_for_advertiser` | Add a "`<key>` is none of `<value>`" exclusion to every OR branch of the custom targeting of an advertiser's delivering, ready, inactive and paused line items; dry run by default (`confirm=true` applies it) |
 | `list_line_items_by_order` | List all line items for an order |
 | `pause_line_item` | Pause a delivering line item |
 | `resume_line_item` | Resume a paused line item |

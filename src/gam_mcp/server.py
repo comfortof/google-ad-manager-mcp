@@ -29,6 +29,7 @@ from starlette.middleware import Middleware as ASGIMiddleware
 from .client import init_gam_client, get_gam_client, is_gam_client_initialized
 from .tools import (
     orders, line_items, creatives, advertisers, verification, reporting, delivery, previews, inventory,
+    targeting,
 )
 from .uploads import UploadError
 
@@ -436,6 +437,51 @@ def update_line_item(
         end_month=end_month,
         end_day=end_day,
         network_code=network_code
+    )
+    return json.dumps(result, indent=2)
+
+
+@mcp.tool(tags={WRITE_TAG})
+def exclude_key_value_for_advertiser(
+    advertiser_id: int,
+    key_name: str,
+    value_name: str,
+    confirm: bool = False,
+    network_code: Optional[str] = None,
+) -> str:
+    """Exclude a custom targeting key-value from all running or upcoming line items of an advertiser.
+
+    Use when a sponsor buys a content tag and a competing advertiser must not
+    deliver on pages carrying it. Covers every line item with status
+    DELIVERING, READY, INACTIVE or PAUSED in every order of the advertiser.
+    In each OR branch of a line item's custom targeting, the value is added to
+    the "<key> is none of ..." rule, or that rule is created; everything else
+    in the targeting is left as it is. Line items that already exclude the
+    value in every branch are reported unchanged and not sent, so rerunning
+    is safe.
+
+    Args:
+        advertiser_id: The advertiser (company) ID; find it with find_advertiser.
+        key_name: Custom targeting key name (not display name), e.g. "tags".
+        value_name: Value name to exclude under that key, e.g. "christmas".
+        confirm: False (default) returns the plan and changes nothing. True
+            applies it, one line item per request, so a rejected line item is
+            reported as failed while the rest still run.
+        network_code: Optional GAM network code to target a specific network.
+            If not provided, uses the default network.
+
+    Returns the key, value, a summary (to_change, unchanged, failed) and per
+    line item its order, status, action (value_added, rule_created,
+    unchanged, failed), the custom targeting before and after in key and
+    value names, and GAM's error for failures.
+    """
+    init_client()
+    result = targeting.exclude_key_value_for_advertiser(
+        advertiser_id=advertiser_id,
+        key_name=key_name,
+        value_name=value_name,
+        confirm=confirm,
+        network_code=network_code,
     )
     return json.dumps(result, indent=2)
 

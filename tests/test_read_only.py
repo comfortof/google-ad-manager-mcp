@@ -14,7 +14,7 @@ WRITE_TOOLS = {
     "upload_creative", "associate_creative_with_line_item", "upload_and_associate_creative",
     "bulk_upload_creatives", "update_creative", "create_third_party_creative",
     "create_advertiser", "find_or_create_advertiser",
-    "create_campaign",
+    "create_campaign", "exclude_key_value_for_advertiser",
 }
 
 # Name prefixes that signal a mutation; any tool starting with one must be tagged
